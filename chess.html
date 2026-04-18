@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lyra Chess</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap');
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 28px 16px;
+            overflow-y: scroll;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #f7f1ff;
+            background:
+                radial-gradient(circle at top left, rgba(173, 132, 255, 0.22), transparent 32%),
+                radial-gradient(circle at top right, rgba(110, 71, 181, 0.3), transparent 28%),
+                linear-gradient(135deg, #16081f, #2d1146 45%, #4a2478 100%);
+        }
+        .wrap {
+            max-width: 1180px;
+            margin: 0 auto;
+            border-radius: 28px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 24px 80px rgba(27, 4, 51, 0.35);
+            backdrop-filter: blur(22px);
+        }
+        .hero {
+            padding: 28px 30px 20px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.04));
+            border-bottom: 1px solid rgba(255,255,255,0.14);
+        }
+        .eyebrow {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.14);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        h1 {
+            margin: 12px 0 0;
+            font-family: "Cinzel Decorative", Georgia, serif;
+            font-size: 40px;
+            letter-spacing: 0.04em;
+        }
+        .sub {
+            margin: 10px 0 0;
+            color: rgba(247,241,255,0.82);
+        }
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+        .link, .btn {
+            display: inline-block;
+            padding: 12px 16px;
+            border-radius: 16px;
+            text-decoration: none;
+            cursor: pointer;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.09);
+        }
+        .btn.primary {
+            border: none;
+            background: linear-gradient(135deg, #c96cff, #7040db);
+            box-shadow: 0 10px 30px rgba(103,57,196,0.38);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 560px) minmax(250px, 1fr);
+            gap: 24px;
+            padding: 26px;
+            align-items: start;
+        }
+        .card {
+            border-radius: 24px;
+            background: rgba(17, 5, 31, 0.48);
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+        }
+        .board-card { padding: 18px; }
+        .board {
+            width: 100%;
+            max-width: 520px;
+            aspect-ratio: 1;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.16);
+            --light-square: #d8c5f3;
+            --dark-square: #7a4ab6;
+        }
+        .sq {
+            position: relative;
+            border: none;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(24px, 4.6vw, 48px);
+            line-height: 1;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        .light { background: var(--light-square); color: #24113b; }
+        .dark { background: var(--dark-square); color: #fff; }
+        .sel { box-shadow: inset 0 0 0 4px rgba(255,255,255,0.9); }
+        .dot::after {
+            content: "";
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.7);
+        }
+        .coord {
+            position: absolute;
+            left: 6px;
+            bottom: 4px;
+            font-size: 10px;
+            opacity: 0.68;
+        }
+        .piece {
+            position: relative;
+            z-index: 1;
+            font-size: clamp(24px, 4.6vw, 48px);
+        }
+        .piece.white {
+            color: #fff8ff;
+            text-shadow: 0 2px 6px rgba(20, 5, 35, 0.55);
+        }
+        .piece.black {
+            color: #22112e;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.18);
+        }
+        .piece.theme-outline.white {
+            color: #ffffff;
+            text-shadow: 0 0 1px #12051f, 0 0 8px rgba(255,255,255,0.25);
+        }
+        .piece.theme-outline.black {
+            color: #0f0816;
+            text-shadow: 0 0 1px rgba(255,255,255,0.08);
+        }
+        .piece.theme-gold.white {
+            color: #ffefc2;
+            text-shadow: 0 2px 8px rgba(82, 54, 8, 0.35);
+        }
+        .piece.theme-gold.black {
+            color: #3d2910;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.08);
+        }
+        .side {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .title {
+            margin: 0;
+            font-size: 24px;
+        }
+        .box {
+            padding: 14px;
+            border-radius: 18px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .line {
+            margin: 0;
+            color: rgba(247,241,255,0.9);
+        }
+        .line + .line { margin-top: 8px; }
+        .moves {
+            margin-top: 10px;
+            max-height: 300px;
+            overflow: auto;
+            display: grid;
+            gap: 8px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 44px 1fr 1fr;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .hint {
+            margin: 0;
+            color: rgba(247,241,255,0.74);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .controls {
+            display: grid;
+            gap: 12px;
+        }
+        .control-row {
+            display: grid;
+            gap: 6px;
+        }
+        .control-row label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: rgba(247,241,255,0.72);
+        }
+        .control-row select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+        }
+        .control-row option {
+            color: #111;
+        }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+        @media (max-width: 700px) {
+            h1 { font-size: 30px; }
+            .grid { padding: 14px; }
+            .hero { padding: 20px 18px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">Acrylic Purple Chess</div>
+            <h1>Lyra Chess</h1>
+            <p class="sub">Play as White against a built-in chess AI.</p>
+            <div class="actions">
+                <a class="link" href="/">Back To Chat</a>
+                <a class="link" href="/studio">Open Studio</a>
+                <a class="link" href="/coder">Open Coder</a>
+                <button class="btn primary" onclick="resetGame()">New Game</button>
+            </div>
+        </div>
+        <div class="grid">
+            <div class="card board-card">
+                <div id="board" class="board"></div>
+            </div>
+            <div class="card side">
+                <h2 class="title">Match Panel</h2>
+                <div class="box">
+                    <p id="turn" class="line">Turn: White</p>
+                    <p id="status" class="line">Status: Make your move</p>
+                </div>
+                <div class="box controls">
+                    <div class="control-row">
+                        <label for="sideSelect">Your Side</label>
+                        <select id="sideSelect" onchange="changeSide(this.value)">
+                            <option value="w">White</option>
+                            <option value="b">Black</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <label for="boardThemeSelect">Board Theme</label>
+                        <select id="boardThemeSelect" onchange="changeBoardTheme(this.value)">
+                            <option value="purple">Purple</option>
+                            <option value="wood">Wood</option>
+                            <option value="midnight">Midnight</option>
+                            <option value="emerald">Emerald</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <label for="pieceThemeSelect">Piece Theme</label>
+                        <select id="pieceThemeSelect" onchange="changePieceTheme(this.value)">
+                            <option value="classic">Classic</option>
+                            <option value="outline">Outline</option>
+                            <option value="gold">Gold</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="box">
+                    <strong>Moves</strong>
+                    <div id="moves" class="moves"><p class="hint">No moves yet.</p></div>
+                </div>
+                <div class="box">
+                    <p class="hint">Click one of your pieces, then click a highlighted square. Lyra Chess plays fast and simple.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const icons = {
+            wp:"\u2659", wn:"\u2658", wb:"\u2657", wr:"\u2656", wq:"\u2655", wk:"\u2654",
+            bp:"\u265F", bn:"\u265E", bb:"\u265D", br:"\u265C", bq:"\u265B", bk:"\u265A"
+        };
+        const boardEl = document.getElementById("board");
+        const turnEl = document.getElementById("turn");
+        const statusEl = document.getElementById("status");
+        const movesEl = document.getElementById("moves");
+        const sideSelect = document.getElementById("sideSelect");
+        const boardThemeSelect = document.getElementById("boardThemeSelect");
+        const pieceThemeSelect = document.getElementById("pieceThemeSelect");
+        let boardState = [];
+        let currentTurn = "w";
+        let playerColor = "w";
+        let aiColor = "b";
+        let boardTheme = "purple";
+        let pieceTheme = "classic";
+        let selected = null;
+        let legalTargets = [];
+        let moveHistory = [];
+        let gameOver = false;
+        let thinking = false;
+        const boardThemes = {
+            purple: { light: "#d8c5f3", dark: "#7a4ab6" },
+            wood: { light: "#e3c79a", dark: "#8b5a35" },
+            midnight: { light: "#b6c2d9", dark: "#34425e" },
+            emerald: { light: "#d7f0d3", dark: "#3f7f5c" }
+        };
+
+        function initialBoard() {
+            return [
+                ["br","bn","bb","bq","bk","bb","bn","br"],
+                ["bp","bp","bp","bp","bp","bp","bp","bp"],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                [null,null,null,null,null,null,null,null],
+                ["wp","wp","wp","wp","wp","wp","wp","wp"],
+                ["wr","wn","wb","wq","wk","wb","wn","wr"]
+            ];
+        }
+        function cloneBoard(board) { return board.map(row => row.slice()); }
+        function inside(r,c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+        function colorOf(piece) { return piece ? piece[0] : null; }
+        function squareName(r,c) { return "abcdefgh"[c] + (8 - r); }
+        function pieceValue(type) { return { p:100, n:320, b:330, r:500, q:900, k:20000 }[type] || 0; }
+
+        function resetGame() {
+            boardState = initialBoard();
+            currentTurn = "w";
+            selected = null;
+            legalTargets = [];
+            moveHistory = [];
+            gameOver = false;
+            thinking = false;
+            applyBoardTheme();
+            renderBoard();
+            renderMoves();
+            setStatus("Turn: White", playerColor === "w" ? "Status: Make your move" : "Status: Lyra is thinking...");
+            if (playerColor === "b") {
+                thinking = true;
+                setTimeout(() => {
+                    const aiMove = chooseMove(boardState, aiColor);
+                    thinking = false;
+                    if (aiMove) commitMove(aiMove);
+                }, 180);
+            }
+        }
+
+        function setStatus(turn, status) {
+            turnEl.textContent = turn;
+            statusEl.textContent = status;
+        }
+
+        function addSliding(board, row, col, color, dirs, out) {
+            for (const [dr, dc] of dirs) {
+                let r = row + dr;
+                let c = col + dc;
+                while (inside(r, c)) {
+                    const target = board[r][c];
+                    if (!target) {
+                        out.push({ from:{row,col}, to:{row:r,col:c} });
+                    } else {
+                        if (colorOf(target) !== color) out.push({ from:{row,col}, to:{row:r,col:c} });
+                        break;
+                    }
+                    r += dr;
+                    c += dc;
+                }
+            }
+        }
+
+        function pseudoMoves(board, row, col) {
+            const piece = board[row][col];
+            if (!piece) return [];
+            const color = piece[0];
+            const type = piece[1];
+            const out = [];
+
+            if (type === "p") {
+                const dir = color === "w" ? -1 : 1;
+                const start = color === "w" ? 6 : 1;
+                const one = row + dir;
+                if (inside(one, col) && !board[one][col]) {
+                    out.push({ from:{row,col}, to:{row:one,col} });
+                    const two = row + dir * 2;
+                    if (row === start && !board[two][col]) out.push({ from:{row,col}, to:{row:two,col} });
+                }
+                for (const dc of [-1, 1]) {
+                    const r = row + dir;
+                    const c = col + dc;
+                    if (!inside(r, c)) continue;
+                    const target = board[r][c];
+                    if (target && colorOf(target) !== color) out.push({ from:{row,col}, to:{row:r,col:c} });
+                }
+            }
+            if (type === "n") {
+                for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                    const r = row + dr, c = col + dc;
+                    if (!inside(r,c)) continue;
+                    const target = board[r][c];
+                    if (!target || colorOf(target) !== color) out.push({ from:{row,col}, to:{row:r,col:c} });
+                }
+            }
+            if (type === "b") addSliding(board, row, col, color, [[1,1],[1,-1],[-1,1],[-1,-1]], out);
+            if (type === "r") addSliding(board, row, col, color, [[1,0],[-1,0],[0,1],[0,-1]], out);
+            if (type === "q") addSliding(board, row, col, color, [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], out);
+            if (type === "k") {
+                for (let dr=-1; dr<=1; dr++) for (let dc=-1; dc<=1; dc++) {
+                    if (!dr && !dc) continue;
+                    const r = row + dr, c = col + dc;
+                    if (!inside(r,c)) continue;
+                    const target = board[r][c];
+                    if (!target || colorOf(target) !== color) out.push({ from:{row,col}, to:{row:r,col:c} });
+                }
+            }
+            return out;
+        }
+
+        function applyMove(board, move) {
+            const next = cloneBoard(board);
+            const piece = next[move.from.row][move.from.col];
+            next[move.from.row][move.from.col] = null;
+            next[move.to.row][move.to.col] = piece;
+            if (piece && piece[1] === "p" && (move.to.row === 0 || move.to.row === 7)) next[move.to.row][move.to.col] = piece[0] + "q";
+            return next;
+        }
+
+        function findKing(board, color) {
+            for (let r=0; r<8; r++) for (let c=0; c<8; c++) if (board[r][c] === color + "k") return { row:r, col:c };
+            return null;
+        }
+
+        function squareAttacked(board, targetRow, targetCol, byColor) {
+            for (let r=0; r<8; r++) for (let c=0; c<8; c++) {
+                const piece = board[r][c];
+                if (!piece || colorOf(piece) !== byColor) continue;
+                const moves = pseudoMoves(board, r, c);
+                if (moves.some(m => m.to.row === targetRow && m.to.col === targetCol)) return true;
+            }
+            return false;
+        }
+
+        function inCheck(board, color) {
+            const king = findKing(board, color);
+            if (!king) return true;
+            return squareAttacked(board, king.row, king.col, color === "w" ? "b" : "w");
+        }
+
+        function legalMoves(board, color) {
+            const out = [];
+            for (let r=0; r<8; r++) for (let c=0; c<8; c++) {
+                const piece = board[r][c];
+                if (!piece || colorOf(piece) !== color) continue;
+                for (const move of pseudoMoves(board, r, c)) {
+                    const next = applyMove(board, move);
+                    if (!inCheck(next, color)) out.push(move);
+                }
+            }
+            return out;
+        }
+
+        function notation(move, piece, captured) {
+            const pieceLetter = piece[1] === "p" ? "" : piece[1].toUpperCase();
+            const target = squareName(move.to.row, move.to.col);
+            if (piece[1] === "p" && captured) return squareName(move.from.row, move.from.col)[0] + "x" + target;
+            return pieceLetter + (captured ? "x" : "") + target;
+        }
+
+        function evaluate(board) {
+            let score = 0;
+            for (let r=0; r<8; r++) for (let c=0; c<8; c++) {
+                const piece = board[r][c];
+                if (!piece) continue;
+                score += piece[0] === "b" ? pieceValue(piece[1]) : -pieceValue(piece[1]);
+            }
+            score += legalMoves(board, "b").length * 3;
+            score -= legalMoves(board, "w").length * 3;
+            return score;
+        }
+
+        function minimax(board, depth, alpha, beta, maximizing, engineColor) {
+            const color = maximizing ? engineColor : (engineColor === "w" ? "b" : "w");
+            const moves = legalMoves(board, color);
+            if (depth === 0 || moves.length === 0) {
+                if (!moves.length) {
+                    if (inCheck(board, color)) return maximizing ? -99999 : 99999;
+                    return 0;
+                }
+                return engineColor === "b" ? evaluate(board) : -evaluate(board);
+            }
+            if (maximizing) {
+                let best = -Infinity;
+                for (const move of moves) {
+                    best = Math.max(best, minimax(applyMove(board, move), depth - 1, alpha, beta, false, engineColor));
+                    alpha = Math.max(alpha, best);
+                    if (beta <= alpha) break;
+                }
+                return best;
+            }
+            let best = Infinity;
+            for (const move of moves) {
+                best = Math.min(best, minimax(applyMove(board, move), depth - 1, alpha, beta, true, engineColor));
+                beta = Math.min(beta, best);
+                if (beta <= alpha) break;
+            }
+            return best;
+        }
+
+        function chooseMove(board, engineColor) {
+            const moves = legalMoves(board, engineColor);
+            let bestMove = null;
+            let bestScore = -Infinity;
+            for (const move of moves) {
+                const score = minimax(applyMove(board, move), 2, -Infinity, Infinity, false, engineColor);
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = move;
+                }
+            }
+            return bestMove;
+        }
+
+        function applyBoardTheme() {
+            const theme = boardThemes[boardTheme];
+            boardEl.style.setProperty("--light-square", theme.light);
+            boardEl.style.setProperty("--dark-square", theme.dark);
+        }
+
+        function changeSide(value) {
+            playerColor = value;
+            aiColor = value === "w" ? "b" : "w";
+            resetGame();
+        }
+
+        function changeBoardTheme(value) {
+            boardTheme = value;
+            applyBoardTheme();
+            renderBoard();
+        }
+
+        function changePieceTheme(value) {
+            pieceTheme = value;
+            renderBoard();
+        }
+
+        function renderBoard() {
+            boardEl.innerHTML = "";
+            const rowOrder = playerColor === "w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+            const colOrder = playerColor === "w" ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+            for (const r of rowOrder) for (const c of colOrder) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+                if (selected && selected.row === r && selected.col === c) btn.classList.add("sel");
+                if (legalTargets.some(m => m.to.row === r && m.to.col === c)) btn.classList.add("dot");
+                const piece = boardState[r][c];
+                if (piece) {
+                    const pieceSpan = document.createElement("span");
+                    pieceSpan.className = `piece ${piece[0] === "w" ? "white" : "black"} ${pieceTheme === "classic" ? "" : `theme-${pieceTheme}`}`.trim();
+                    pieceSpan.textContent = icons[piece];
+                    btn.appendChild(pieceSpan);
+                }
+                const coord = document.createElement("span");
+                coord.className = "coord";
+                coord.textContent = squareName(r, c);
+                btn.appendChild(coord);
+                btn.onclick = () => clickSquare(r, c);
+                boardEl.appendChild(btn);
+            }
+        }
+
+        function renderMoves() {
+            if (!moveHistory.length) {
+                movesEl.innerHTML = '<p class="hint">No moves yet.</p>';
+                return;
+            }
+            let html = "";
+            for (let i=0; i<moveHistory.length; i+=2) {
+                html += `<div class="row"><span>${Math.floor(i / 2) + 1}.</span><span>${moveHistory[i] || ""}</span><span>${moveHistory[i + 1] || ""}</span></div>`;
+            }
+            movesEl.innerHTML = html;
+        }
+
+        function endCheck(nextTurn) {
+            const moves = legalMoves(boardState, nextTurn);
+            if (moves.length) {
+                const side = nextTurn === "w" ? "White" : "Black";
+                setStatus(`Turn: ${side}`, `Status: ${inCheck(boardState, nextTurn) ? side + " in check" : side + " to move"}`);
+                return false;
+            }
+            gameOver = true;
+            if (inCheck(boardState, nextTurn)) {
+                setStatus(`Turn: ${nextTurn === "w" ? "White" : "Black"}`, `Status: Checkmate. ${nextTurn === "w" ? "Black" : "White"} wins.`);
+            } else {
+                setStatus(`Turn: ${nextTurn === "w" ? "White" : "Black"}`, "Status: Stalemate.");
+            }
+            return true;
+        }
+
+        function commitMove(move) {
+            const piece = boardState[move.from.row][move.from.col];
+            const captured = boardState[move.to.row][move.to.col];
+            boardState = applyMove(boardState, move);
+            moveHistory.push(notation(move, piece, captured));
+            renderMoves();
+            renderBoard();
+            currentTurn = currentTurn === "w" ? "b" : "w";
+            endCheck(currentTurn);
+        }
+
+        function clickSquare(row, col) {
+            if (gameOver || thinking || currentTurn !== playerColor) return;
+            const piece = boardState[row][col];
+            if (selected) {
+                const move = legalTargets.find(m => m.to.row === row && m.to.col === col);
+                if (move) {
+                    selected = null;
+                    legalTargets = [];
+                    commitMove(move);
+                    if (!gameOver && currentTurn === aiColor) {
+                        thinking = true;
+                        setStatus(`Turn: ${aiColor === "w" ? "White" : "Black"}`, "Status: Lyra is thinking...");
+                        setTimeout(() => {
+                            const aiMove = chooseMove(boardState, aiColor);
+                            thinking = false;
+                            if (aiMove) commitMove(aiMove);
+                        }, 180);
+                    }
+                    return;
+                }
+            }
+            if (piece && colorOf(piece) === playerColor) {
+                selected = { row, col };
+                legalTargets = legalMoves(boardState, playerColor).filter(m => m.from.row === row && m.from.col === col);
+            } else {
+                selected = null;
+                legalTargets = [];
+            }
+            renderBoard();
+        }
+
+        sideSelect.value = playerColor;
+        boardThemeSelect.value = boardTheme;
+        pieceThemeSelect.value = pieceTheme;
+        resetGame();
+    </script>
+</body>
+</html>

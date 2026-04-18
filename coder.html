@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lyra Coder</title>
+    <!-- Highlight.js for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.2/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            margin: 0 auto;
+            min-height: 100vh;
+            padding: 24px;
+            background: linear-gradient(135deg, #0f0c13, #1a0f26 45%, #2a1b3d 100%);
+            color: #e0dced;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+        }
+        .shell {
+            width: 100%;
+            max-width: 1500px;
+            background: rgba(20, 15, 30, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            display: flex;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            width: 100%;
+            min-height: 85vh;
+        }
+        .sidebar {
+            padding: 24px 16px;
+            background: rgba(0, 0, 0, 0.25);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-title { margin: 0 0 16px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); }
+        
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            background: rgba(201, 108, 255, 0.15);
+            border: 1px solid rgba(201, 108, 255, 0.3);
+            color: #eccbf9;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .new-chat-btn:hover { background: rgba(201, 108, 255, 0.25); transform: translateY(-1px); }
+
+        .memory-list {
+            display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto; overflow-x: hidden; padding-right: 4px;
+        }
+        .memory-item {
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.03);
+            color: #d1c8e8;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .memory-item:hover { background: rgba(255, 255, 255, 0.08); }
+        .memory-item.active { background: rgba(255, 255, 255, 0.12); border-color: rgba(255,255,255,0.2); }
+        .delete-chat-btn { opacity: 0.4; margin-left: 8px; transition: 0.2s; padding: 2px; }
+        .delete-chat-btn:hover { opacity: 1; color: #ff5555; }
+        .memory-empty { padding: 12px; color: rgba(255,255,255,0.4); font-size: 12px; }
+
+        .sidebar-card {
+            margin-top: auto; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 12px;
+        }
+        .sidebar-card h3 { margin: 0 0 6px; font-size: 13px; color: rgba(255,255,255,0.8); }
+        .sidebar-link { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: #fff; text-decoration: none; font-size: 12px; }
+        .sidebar-link:hover { background: rgba(255, 255, 255, 0.15); }
+
+        .main-panel { display: flex; flex-direction: column; width: 100%; height: 100%; }
+        .hero {
+            padding: 24px 34px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+        }
+        .eyebrow {
+            display: inline-block; margin-bottom: 8px; padding: 4px 10px; border-radius: 6px; background: rgba(103, 206, 255, 0.15); color: #87e0ff; font-size: 11px; font-family: "JetBrains Mono", monospace;
+        }
+        h1 { margin: 0; font-family: "Cinzel Decorative", serif; font-size: 34px; letter-spacing: 0.02em; }
+        .subtext { margin: 6px 0 0; color: rgba(255,255,255,0.5); font-size: 14px; }
+
+        #chat {
+            flex: 1; margin: 20px 30px; padding: 24px; overflow-y: auto; border-radius: 16px; background: #0c0812; border: 1px solid rgba(255, 255, 255, 0.05); font-size: 15px; line-height: 1.6;
+        }
+        .user {
+            color: #fff; margin: 16px 0; padding: 14px 20px; margin-left: auto; max-width: 85%; border-radius: 16px 16px 4px 16px; background: rgba(144, 91, 255, 0.2); border: 1px solid rgba(144, 91, 255, 0.3); font-family: "Segoe UI", sans-serif;
+        }
+        .ai {
+            color: #d8d4e5; margin: 24px 0; max-width: 100%; font-family: "Segoe UI", sans-serif;
+        }
+        
+        /* Markdown Code Styles */
+        .ai pre {
+            background: #1e1b26; border-radius: 10px; padding: 16px; margin: 14px 0; overflow-x: auto; border: 1px solid rgba(255,255,255,0.08); position: relative; font-family: "JetBrains Mono", monospace; font-size: 13.5px;
+        }
+        .ai code { font-family: "JetBrains Mono", monospace; background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-size: 13.5px; }
+        .ai pre code { background: transparent; padding: 0; border-radius: 0; }
+        
+        .copy-btn {
+            position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; opacity: 0.6; transition: 0.2s; font-family: "Segoe UI";
+        }
+        .ai pre:hover .copy-btn { opacity: 1; }
+        .copy-btn:hover { background: rgba(255,255,255,0.2); }
+
+        .composer { display: flex; gap: 14px; padding: 0 30px 24px; }
+        input {
+            flex: 1; padding: 18px 24px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); background: #130d1c; color: #fff; outline: none; font-size: 15px; font-family: "JetBrains Mono", monospace;
+        }
+        input:focus { border-color: rgba(201, 108, 255, 0.5); box-shadow: 0 0 20px rgba(201, 108, 255, 0.1); }
+        button.action {
+            padding: 0 32px; border: none; border-radius: 16px; background: linear-gradient(135deg, #2b70f5, #5a38e8); color: white; font-weight: bold; cursor: pointer; transition: 0.15s; font-size: 15px;
+        }
+        button.action:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(90, 56, 232, 0.4); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="layout">
+            <aside class="sidebar">
+                <h2 class="sidebar-title">Code Sessions</h2>
+                <button class="new-chat-btn" onclick="startNewChat()">+ New Session</button>
+                <div id="memoryList" class="memory-list">
+                    <div class="memory-empty">Your code sessions will appear here.</div>
+                </div>
+                
+                <div class="sidebar-card">
+                    <h3>Lyra Chat</h3>
+                    <a class="sidebar-link" href="/">Standard Mode</a>
+                </div>
+                <div class="sidebar-card">
+                    <h3>Lyra Studio</h3>
+                    <a class="sidebar-link" href="/studio">Open Studio</a>
+                </div>
+            </aside>
+
+            <div class="main-panel">
+                <div class="hero">
+                    <div class="eyebrow">// developer_mode: active</div>
+                    <h1>Lyra Coder</h1>
+                    <p class="subtext">Optimized syntax highlighting, max tokens, and specialized prompt engineering.</p>
+                </div>
+
+                <div id="chat"></div>
+
+                <div class="composer">
+                    <input type="text" id="message" placeholder='Write python code for...' autocomplete="off">
+                    <button class="action" onclick="sendMessage()">Build</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configure Marked.js for code parsing
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        const input = document.getElementById("message");
+        const chat = document.getElementById("chat");
+        const memoryList = document.getElementById("memoryList");
+
+        let currentChatId = Date.now().toString();
+        let chats = JSON.parse(localStorage.getItem("lyra_coder_sessions")) || {};
+        if (!chats[currentChatId]) chats[currentChatId] = [];
+
+        function saveChats() {
+            localStorage.setItem("lyra_coder_sessions", JSON.stringify(chats));
+            renderChatList();
+        }
+
+        function renderChatList() {
+            const sortedChatIds = Object.keys(chats).sort((a,b) => b - a);
+            if (sortedChatIds.length === 0 || (sortedChatIds.length === 1 && chats[sortedChatIds[0]].length === 0)) {
+                memoryList.innerHTML = `<div class="memory-empty">No sessions yet.</div>`;
+                return;
+            }
+
+            memoryList.innerHTML = "";
+            sortedChatIds.forEach((id) => {
+                if (chats[id].length === 0 && id !== currentChatId) return;
+
+                const title = chats[id].length > 0 ? chats[id][0].content.substring(0, 24) + '...' : "New Session";
+                const itemDiv = document.createElement("div");
+                itemDiv.className = `memory-item ${id === currentChatId ? 'active' : ''}`;
+                itemDiv.onclick = () => loadChat(id);
+                
+                const titleSpan = document.createElement("span");
+                titleSpan.textContent = title;
+                titleSpan.style.flex = "1"; titleSpan.style.overflow = "hidden"; titleSpan.style.whiteSpace = "nowrap";
+
+                const delBtn = document.createElement("div");
+                delBtn.className = "delete-chat-btn";
+                delBtn.innerHTML = "✖";
+                delBtn.onclick = (e) => { e.stopPropagation(); deleteChat(id); };
+                
+                itemDiv.appendChild(titleSpan);
+                itemDiv.appendChild(delBtn);
+                memoryList.appendChild(itemDiv);
+            });
+        }
+
+        function deleteChat(id) {
+            delete chats[id];
+            if (id === currentChatId) {
+                const remaining = Object.keys(chats).sort((a,b) => b - a);
+                if (remaining.length > 0) loadChat(remaining[0]);
+                else startNewChat();
+            } else { saveChats(); }
+        }
+
+        function renderMessages() {
+            chat.innerHTML = "";
+            chats[currentChatId].forEach(msg => {
+                const cls = msg.role === 'user' ? 'user' : 'ai';
+                const prefix = msg.role === 'user' ? 'You' : 'Lyra Coder';
+                
+                // Parse markdown strictly for AI
+                const contentHTML = msg.role === 'ai' || msg.role === 'assistant' ? marked.parse(msg.content) : msg.content;
+                chat.innerHTML += `<div class="${cls}"><b>${prefix}:</b><br/> ${contentHTML}</div>`;
+            });
+            
+            // Apply highlight.js and copy buttons
+            document.querySelectorAll('pre code').forEach((block) => {
+                hljs.highlightElement(block);
+                addCopyButton(block.parentElement);
+            });
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function addCopyButton(preElement) {
+            if (preElement.querySelector('.copy-btn')) return;
+            const btn = document.createElement('button');
+            btn.className = 'copy-btn';
+            btn.innerText = 'Copy';
+            btn.onclick = () => {
+                const code = preElement.querySelector('code').innerText;
+                navigator.clipboard.writeText(code);
+                btn.innerText = 'Copied!';
+                setTimeout(() => btn.innerText = 'Copy', 2000);
+            };
+            preElement.appendChild(btn);
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            renderMessages();
+            renderChatList();
+        }
+
+        function startNewChat() {
+            currentChatId = Date.now().toString();
+            chats[currentChatId] = [];
+            saveChats();
+            renderMessages();
+            input.value = "";
+            input.focus();
+        }
+        
+        renderChatList();
+        renderMessages(); // init load
+
+        input.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") sendMessage();
+        });
+
+        async function sendMessage() {
+            const message = input.value.trim();
+            if (!message) return;
+
+            chats[currentChatId].push({role: "user", content: message});
+            saveChats();
+            renderMessages();
+            input.value = "";
+            
+            // Build temporary streaming container
+            const tempDiv = document.createElement('div');
+            tempDiv.className = "ai";
+            tempDiv.innerHTML = `<b>Lyra Coder:</b><br/><div id="stream-content">Thinking...</div>`;
+            chat.appendChild(tempDiv);
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                // Notice the "mode": "coder" flag being sent!
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ messages: chats[currentChatId], mode: "coder" })
+                });
+
+                const streamContent = document.getElementById("stream-content");
+                if (streamContent) streamContent.innerHTML = "";
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = "";
+                let finalAIResponse = "";
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const parts = buffer.split("\n\n");
+                    buffer = parts.pop();
+
+                    for (const part of parts) {
+                        if (!part.startsWith("data: ")) continue;
+                        const payload = JSON.parse(part.slice(6));
+
+                        if (payload.error) {
+                            finalAIResponse = payload.error;
+                            streamContent.innerHTML = finalAIResponse;
+                            continue;
+                        }
+
+                        if (payload.token) {
+                            finalAIResponse += payload.token;
+                            // Parse markdown instantly line by line to visualize code blocks forming
+                            streamContent.innerHTML = marked.parse(finalAIResponse);
+                            chat.scrollTop = chat.scrollHeight;
+                        }
+                    }
+                }
+                
+                if (finalAIResponse && !finalAIResponse.startsWith("Error code:")) {
+                    chats[currentChatId].push({role: "assistant", content: finalAIResponse});
+                    saveChats();
+                    // Final render applies Highlight.js styles flawlessly
+                    renderMessages();
+                }
+            } catch (error) {
+                chat.innerHTML += `<div class="ai"><b>Error:</b> Could not compile response.</div>`;
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lyra Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap');
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 16px;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #f7f1ff;
+            background: 
+                radial-gradient(circle at top left, rgba(173, 132, 255, 0.22), transparent 32%),
+                radial-gradient(circle at top right, rgba(110, 71, 181, 0.3), transparent 28%),
+                linear-gradient(135deg, #16081f, #2d1146 45%, #4a2478 100%);
+            display: flex;
+            justify-content: center;
+        }
+        .shell {
+            width: 100%;
+            max-width: 1400px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 28px;
+            box-shadow: 0 30px 80px rgba(13, 0, 31, 0.5);
+            backdrop-filter: blur(28px);
+            overflow: hidden;
+            display: flex;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            width: 100%;
+        }
+        .sidebar {
+            background: rgba(0, 0, 0, 0.2);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .sidebar-title { margin: 0 0 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.6); }
+        .sidebar-card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 16px;
+            border-radius: 18px;
+        }
+        .sidebar-card h3 { margin: 0 0 8px; font-size: 18px; }
+        .sidebar-card p { margin: 0 0 12px; font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.4; }
+        .sidebar-link {
+            display: block;
+            text-align: center;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border: 1px solid rgba(255,255,255,0.15);
+            transition: background 0.15s ease;
+        }
+        .sidebar-link:hover { background: rgba(255, 255, 255, 0.18); }
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+        .hero {
+            padding: 24px 34px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), transparent);
+        }
+        h1 {
+            margin: 0;
+            font-family: "Cinzel Decorative", serif;
+            font-size: 38px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .subtext { margin: 8px 0 0; color: rgba(255,255,255,0.8); }
+        
+        .studio-container {
+            display: flex;
+            gap: 24px;
+            padding: 24px 34px;
+            flex: 1;
+            height: calc(100vh - 180px);
+        }
+        .canvas-panel {
+            flex: 1;
+            background: rgba(10, 2, 20, 0.6);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: relative;
+        }
+        .canvas-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 12px;
+            background: repeating-conic-gradient(rgba(255,255,255,0.04) 0% 25%, transparent 0% 50%) 50% / 20px 20px;
+        }
+        #canvas {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        .ai-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .ai-bar input {
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            outline: none;
+            font-size: 15px;
+        }
+        .ai-bar button {
+            padding: 0 24px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #c96cff, #7040db);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        .ai-bar button:active { transform: scale(0.96); }
+
+        .tools-panel {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .tool-group h4 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; color: rgba(255,255,255,0.6); letter-spacing: 0.05em; }
+        
+        .slider-row { margin-bottom: 14px; }
+        .slider-row label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+        .slider-row input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        .slider-row input[type=range]:focus { outline: none; }
+        .slider-row input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #e7caff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(201, 108, 255, 0.8);
+        }
+        .slider-row input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin-bottom: 10px;
+        }
+        .action-btn:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-1px); }
+        .action-btn.primary { background: linear-gradient(135deg, #1aa3ff, #005ce6); border: none; box-shadow: 0 10px 20px rgba(0, 92, 230, 0.4); }
+        .action-btn.primary:hover { background: linear-gradient(135deg, #33adff, #0066ff); }
+
+        #loadingOverlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 2, 20, 0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 20px;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #loadingOverlay.active { opacity: 1; pointer-events: auto; }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top-color: #c96cff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 14px;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .studio-container { flex-direction: column; min-height: 1200px; }
+            .tools-panel { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="layout">
+            <aside class="sidebar">
+                <div class="sidebar-card">
+                    <h3>Lyra Chat</h3>
+                    <p>Go back to the main AI conversation interface.</p>
+                    <a class="sidebar-link" href="/">Open Chat</a>
+                </div>
+                <div class="sidebar-card">
+                    <h3>Lyra Chess</h3>
+                    <p>Play against Lyra on a classic board.</p>
+                    <a class="sidebar-link" href="/chess">Open Chess</a>
+                </div>
+                <div class="sidebar-card" style="border-color: #c96cff; box-shadow: inset 0 0 15px rgba(201,108,255,0.1);">
+                    <h3>Lyra Studio</h3>
+                    <p>Advanced image generation and high-res filter manipulation.</p>
+                </div>
+                <div class="sidebar-card" style="margin-top: 10px;">
+                    <h3>Lyra Code</h3>
+                    <p>Dedicated coding assistant with syntax highlighting.</p>
+                    <a class="sidebar-link" href="/coder">Open Coder</a>
+                </div>
+            </aside>
+
+            <div class="main-panel">
+                <div class="hero">
+                    <div style="display:inline-block; padding:4px 10px; background:rgba(255,255,255,0.15); border-radius:30px; font-size:12px; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px;">Canvas Architecture</div>
+                    <h1>Lyra Studio</h1>
+                    <p class="subtext">Generate, filter, and process images natively.</p>
+                </div>
+
+                <div class="studio-container">
+                    <div class="canvas-panel">
+                        <div id="loadingOverlay">
+                            <div class="spinner"></div> Generating Masterpiece...
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="canvas"></canvas>
+                        </div>
+                        <div class="ai-bar">
+                            <input type="text" id="aiPrompt" placeholder="Generate an image... e.g. A neon cyberpunk cat in the rain" onkeydown="if(event.key === 'Enter') generateImage()">
+                            <button onclick="generateImage()">Generate</button>
+                        </div>
+                    </div>
+
+                    <div class="tools-panel">
+                        <div class="tool-group">
+                            <h4>File Management</h4>
+                            <input type="file" id="fileUpload" accept="image/*" style="display:none">
+                            <button class="action-btn" onclick="document.getElementById('fileUpload').click()">Upload Image</button>
+                            <button class="action-btn primary" onclick="downloadImage()">Download HD Export</button>
+                        </div>
+                        
+                        <div class="tool-group" style="margin-top: 10px;">
+                            <h4>Processing Filters</h4>
+                            <div class="slider-row">
+                                <label>Brightness <span id="val-bright">100%</span></label>
+                                <input type="range" id="bright" min="0" max="250" value="100">
+                            </div>
+                            <div class="slider-row">
+                                <label>Contrast <span id="val-contrast">100%</span></label>
+                                <input type="range" id="contrast" min="0" max="250" value="100">
+                            </div>
+                            <div class="slider-row">
+                                <label>Saturation <span id="val-sat">100%</span></label>
+                                <input type="range" id="sat" min="0" max="300" value="100">
+                            </div>
+                            <div class="slider-row">
+                                <label>Sepia <span id="val-sepia">0%</span></label>
+                                <input type="range" id="sepia" min="0" max="100" value="0">
+                            </div>
+                            <div class="slider-row">
+                                <label>Blur <span id="val-blur">0px</span></label>
+                                <input type="range" id="blur" min="0" max="20" value="0">
+                            </div>
+                            <div class="slider-row">
+                                <label>Hue Shift <span id="val-hue">0°</span></label>
+                                <input type="range" id="hue" min="0" max="360" value="0">
+                            </div>
+                            <button class="action-btn" onclick="resetFilters()" style="margin-top:10px;">Reset Filters</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        const overlay = document.getElementById("loadingOverlay");
+        
+        let currentImg = new Image();
+        let sourceWidth = 800;
+        let sourceHeight = 600;
+
+        // Draw initial placeholder
+        canvas.width = sourceWidth;
+        canvas.height = sourceHeight;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+        ctx.font = "24px 'Segoe UI'";
+        ctx.textAlign = "center";
+        ctx.fillText("Generate or upload an image to begin.", canvas.width/2, canvas.height/2);
+
+        // Core Render Function
+        function renderCanvas() {
+            if (!currentImg.src) return;
+            
+            // Collect Filter Values
+            const b = document.getElementById("bright").value;
+            const c = document.getElementById("contrast").value;
+            const s = document.getElementById("sat").value;
+            const sep = document.getElementById("sepia").value;
+            const bl = document.getElementById("blur").value;
+            const h = document.getElementById("hue").value;
+            
+            // Update labels
+            document.getElementById("val-bright").innerText = b + "%";
+            document.getElementById("val-contrast").innerText = c + "%";
+            document.getElementById("val-sat").innerText = s + "%";
+            document.getElementById("val-sepia").innerText = sep + "%";
+            document.getElementById("val-blur").innerText = bl + "px";
+            document.getElementById("val-hue").innerText = h + "°";
+
+            // Maintain true resolution of image
+            canvas.width = sourceWidth;
+            canvas.height = sourceHeight;
+
+            // Apply Filters via Context API
+            ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) sepia(${sep}%) blur(${bl}px) hue-rotate(${h}deg)`;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
+        }
+
+        // Attach events to all sliders
+        document.querySelectorAll('input[type=range]').forEach(input => {
+            input.addEventListener('input', renderCanvas);
+        });
+
+        // AI Generation Logic
+        async function generateImage() {
+            const prompt = document.getElementById("aiPrompt").value.trim();
+            if (!prompt) return;
+
+            overlay.classList.add("active");
+            
+            const url = `/api/generate_image?prompt=${encodeURIComponent(prompt)}`;
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Server returned HTTP ${response.status}: ${errText}`);
+                }
+                
+                const blob = await response.blob();
+                const objectUrl = URL.createObjectURL(blob);
+                
+                currentImg = new Image();
+                currentImg.onload = () => {
+                    sourceWidth = currentImg.width;
+                    sourceHeight = currentImg.height;
+                    resetFilters();
+                    overlay.classList.remove("active");
+                    URL.revokeObjectURL(objectUrl);
+                };
+                currentImg.onerror = () => {
+                    alert("Failed to decode the image file after downloading.");
+                    overlay.classList.remove("active");
+                };
+                currentImg.src = objectUrl;
+            } catch (err) {
+                if (err.message.includes("429")) {
+                    alert("Cooldown Active ⏳\\n\\nYou've generated images too quickly and hit the free API rate limit. Please wait about 3 minutes and try again!");
+                } else {
+                    alert("Failed to fetch image: " + err.message + "\\n(The AI connection failed)");
+                }
+                overlay.classList.remove("active");
+            }
+        }
+
+        // File Upload Logic
+        document.getElementById("fileUpload").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                currentImg = new Image();
+                currentImg.onload = () => {
+                    sourceWidth = currentImg.width;
+                    sourceHeight = currentImg.height;
+                    resetFilters();
+                };
+                currentImg.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function resetFilters() {
+            document.getElementById("bright").value = 100;
+            document.getElementById("contrast").value = 100;
+            document.getElementById("sat").value = 100;
+            document.getElementById("sepia").value = 0;
+            document.getElementById("blur").value = 0;
+            document.getElementById("hue").value = 0;
+            renderCanvas();
+        }
+
+        // High Resolution Download
+        function downloadImage() {
+            if (!currentImg.src) {
+                alert("No image to download!");
+                return;
+            }
+            // Canvas captures the EXACT source resolution with the applied CSS filters compiled in.
+            const dataUrl = canvas.toDataURL("image/png");
+            const link = document.createElement("a");
+            link.download = "lyra-studio-export.png";
+            link.href = dataUrl;
+            link.click();
+        }
+    </script>
+</body>
+</html>
